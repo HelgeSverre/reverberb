@@ -2,6 +2,7 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 
 pub mod dsp;
+pub mod snapshot;
 
 pub struct Reverberb {
     params: Arc<ReverberbParams>,
