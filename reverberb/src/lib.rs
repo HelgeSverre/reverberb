@@ -104,6 +104,13 @@ pub struct Reverberb {
     reverb: PlateReverb,
     smoothers: EffSmoothers,
     sample_rate: f32,
+    /// The `PlateParams` last handed to `smoothers.set_targets`. `Smoother::set_target`
+    /// unconditionally restarts the ramp (recomputing step size from the *current*
+    /// position), so calling it every block even with an unchanged target turns the
+    /// documented Linear ramp into an asymptotic one that never actually reaches its
+    /// target (it stalls on f32 rounding). Only re-targeting on an actual change keeps
+    /// the ramp linear and lets it terminate exactly.
+    last_targets: PlateParams,
 }
 
 impl Default for Reverberb {
@@ -113,6 +120,7 @@ impl Default for Reverberb {
             reverb: PlateReverb::new(44_100.0),
             smoothers: EffSmoothers::new(),
             sample_rate: 44_100.0,
+            last_targets: PlateParams::default(),
         }
     }
 }
@@ -166,13 +174,17 @@ impl Plugin for Reverberb {
     ) -> bool {
         self.sample_rate = buffer_config.sample_rate;
         self.reverb = PlateReverb::new(self.sample_rate);
-        self.smoothers.reset(&self.morph_targets());
+        let t = self.morph_targets();
+        self.smoothers.reset(&t);
+        self.last_targets = t;
         true
     }
 
     fn reset(&mut self) {
         self.reverb.reset();
-        self.smoothers.reset(&self.morph_targets());
+        let t = self.morph_targets();
+        self.smoothers.reset(&t);
+        self.last_targets = t;
     }
 
     fn process(
@@ -182,8 +194,11 @@ impl Plugin for Reverberb {
         _context: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
         for (_, mut block) in buffer.iter_blocks(MAX_BLOCK_SIZE) {
-            self.smoothers
-                .set_targets(self.sample_rate, &self.morph_targets());
+            let targets = self.morph_targets();
+            if targets != self.last_targets {
+                self.smoothers.set_targets(self.sample_rate, &targets);
+                self.last_targets = targets;
+            }
             for mut frame in block.iter_samples() {
                 let eff = self.smoothers.next();
                 let mix = self.params.mix.smoothed.next();
@@ -255,6 +270,46 @@ mod tests {
         assert!(
             first.size < 1.1,
             "size jumped instead of ramping: {first:?}"
+        );
+    }
+
+    /// Regression test for the per-block re-targeting bug: calling `set_targets`
+    /// unconditionally every block (even when the target hasn't changed) restarts each
+    /// Smoother's ramp from its current position every time, turning the documented
+    /// Linear ramp into an asymptotic one that stalls short of the target on f32
+    /// rounding. Mirrors `process()`'s block loop, re-targeting only when the morph
+    /// target actually changes, and asserts freeze reaches exactly 1.0.
+    #[test]
+    fn block_loop_reaches_exact_freeze_target() {
+        let sr = 48_000.0;
+        let smoothers = EffSmoothers::new();
+        let start = dsp::PlateParams::default();
+        smoothers.reset(&start);
+        let mut last_targets = start;
+
+        let target = dsp::PlateParams {
+            freeze: 1.0,
+            ..start
+        };
+
+        let mut last = start;
+        let total_samples = 2 * sr as usize;
+        let mut samples_done = 0usize;
+        while samples_done < total_samples {
+            if target != last_targets {
+                smoothers.set_targets(sr, &target);
+                last_targets = target;
+            }
+            let block = MAX_BLOCK_SIZE.min(total_samples - samples_done);
+            for _ in 0..block {
+                last = smoothers.next();
+            }
+            samples_done += block;
+        }
+
+        assert_eq!(
+            last.freeze, 1.0,
+            "freeze did not reach exact target: {last:?}"
         );
     }
 }

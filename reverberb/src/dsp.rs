@@ -44,9 +44,14 @@ impl Delay {
     /// Out-of-range offsets clamp to the buffer in release builds; the capacity
     /// derivation in `PlateReverb::new` is what keeps this clamp from ever engaging.
     pub fn tap_frac(&self, k: f32) -> f32 {
+        // Clamp k itself first so the interpolation weight (frac) is always computed
+        // from the same value whose index we read — clamping the index after deriving
+        // frac from the unclamped k would pair an out-of-range weight with an in-range
+        // index whenever the release-mode clamp engages.
+        let k = k.clamp(1.0, (self.buf.len() - 1) as f32);
         let i = k.floor();
         let frac = k - i;
-        let i = (i as usize).clamp(1, self.buf.len() - 1);
+        let i = i as usize;
         self.tap(i) * (1.0 - frac) + self.tap(i + 1) * frac
     }
 }
@@ -454,7 +459,9 @@ mod tests {
     fn freeze_sustains_the_tail() {
         let mut rev = PlateReverb::new(SR);
         let mut p = PlateParams {
-            mod_depth: 0.0, // linear-interp read of a wobbling tap is slightly lossy; pin it
+            // At full freeze, snap() quantizes the modulated read to integer hops; pin
+            // the LFO so the energy comparison is deterministic.
+            mod_depth: 0.0,
             ..PlateParams::default()
         };
         // Excite the tank, then freeze fully.
