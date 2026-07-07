@@ -154,7 +154,8 @@ pub(crate) fn create(
                 if let Some(dst) = menu.get(cx) {
                     let three = EditorData::three_mode.get(cx);
                     HStack::new(cx, move |cx| {
-                        Label::new(cx, &format!("Copy into {} from:", dst + 1));
+                        Label::new(cx, &format!("Copy into {} from:", dst + 1))
+                            .height(Pixels(28.0));
                         let src_count = if three { 3 } else { 2 };
                         for src in (0..src_count).filter(|s| *s != dst) {
                             Button::new(
@@ -177,25 +178,31 @@ pub(crate) fn create(
             // The 11-param bank, bound to the active snapshot, in two rows.
             Binding::new(cx, EditorData::active_tab, |cx, tab| {
                 let tab = tab.get(cx);
-                for row in knobs().chunks(6) {
-                    let row = row.to_vec();
-                    HStack::new(cx, |cx| {
-                        for (label, pick) in row {
-                            VStack::new(cx, |cx| {
-                                Label::new(cx, label).font_size(12.0);
-                                ParamSlider::new(cx, EditorData::params, move |p| {
-                                    pick(p.snapshot(tab))
+                VStack::new(cx, |cx| {
+                    for row in knobs().chunks(6) {
+                        let row = row.to_vec();
+                        HStack::new(cx, |cx| {
+                            for (label, pick) in row {
+                                VStack::new(cx, |cx| {
+                                    Label::new(cx, label).font_size(12.0).height(Pixels(16.0));
+                                    ParamSlider::new(cx, EditorData::params, move |p| {
+                                        pick(p.snapshot(tab))
+                                    })
+                                    .width(Pixels(120.0))
+                                    .height(Pixels(24.0));
                                 })
-                                .width(Pixels(120.0));
-                            })
-                            .row_between(Pixels(4.0))
-                            .width(Auto);
-                        }
-                    })
-                    .col_between(Pixels(12.0))
-                    .top(Pixels(16.0))
-                    .height(Auto);
-                }
+                                .row_between(Pixels(4.0))
+                                .width(Pixels(132.0))
+                                .height(Pixels(48.0));
+                            }
+                        })
+                        .col_between(Pixels(8.0))
+                        .height(Pixels(48.0));
+                    }
+                })
+                .row_between(Pixels(16.0))
+                .top(Pixels(16.0))
+                .height(Pixels(112.0));
             });
 
             // Global row: Morph, Mix, Output Gain.
@@ -208,18 +215,21 @@ pub(crate) fn create(
                 ];
                 for (label, pick) in globals {
                     VStack::new(cx, |cx| {
-                        Label::new(cx, label).font_size(12.0);
+                        Label::new(cx, label).font_size(12.0).height(Pixels(16.0));
                         ParamSlider::new(cx, EditorData::params, move |p| pick(p))
-                            .width(Pixels(180.0));
+                            .width(Pixels(180.0))
+                            .height(Pixels(24.0));
                     })
                     .row_between(Pixels(4.0))
-                    .width(Auto);
+                    .width(Pixels(190.0))
+                    .height(Pixels(48.0));
                 }
             })
             .col_between(Pixels(24.0))
             .top(Pixels(24.0))
-            .height(Auto);
+            .height(Pixels(48.0));
         })
+        .row_between(Pixels(8.0))
         .child_left(Pixels(16.0))
         .child_right(Pixels(16.0))
         .child_top(Pixels(8.0));
