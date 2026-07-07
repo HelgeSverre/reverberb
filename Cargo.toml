@@ -1,5 +1,5 @@
 [workspace]
-members = ["reverberb", "xtask"]
+members = ["reverberb", "xtask", "test-host"]
 resolver = "2"
 
 [profile.release]
