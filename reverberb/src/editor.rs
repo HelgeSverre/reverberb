@@ -76,6 +76,21 @@ impl Model for EditorData {
                 }
             }
         });
+
+        // The wrapper sends this when the host restores plugin state (e.g. loading a
+        // preset) while the editor is open. `three_mode` is otherwise only read once at
+        // editor build time, so without this it can silently disagree with the restored
+        // `snapshot_count` the audio thread is now using. Re-sync from the atomic here,
+        // same invariant as ToggleThreeMode.
+        event.map(|e, _| {
+            if let RawParamEvent::ParametersChanged = e {
+                self.three_mode = self.params.snapshot_count.load(Ordering::Relaxed) >= 3;
+                self.copy_menu = None;
+                if !self.three_mode && self.active_tab == 2 {
+                    self.active_tab = 1;
+                }
+            }
+        });
     }
 }
 
