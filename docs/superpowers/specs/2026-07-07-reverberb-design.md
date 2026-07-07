@@ -5,7 +5,7 @@
 A CLAP + VST3 plate reverb plugin, porting the working Dattorro plate reverb DSP out of
 `~/code/vst-host/vst3-host/examples/dsp/mod.rs` (built for that project's trance demo) into a
 standalone Rust plugin using `nih_plug` + `nih_plug_vizia`. Distinguishing feature: every
-"character" parameter has three snapshot variants (A/B/C) and a single Morph knob crossfades
+"character" parameter has three snapshot variants (1/2/3) and a single Morph knob crossfades
 between them, so one plugin instance can hold up to three full reverb characters and glide
 between them under automation.
 
@@ -77,15 +77,20 @@ loads via `vst3-host`.
 | `predelay` (ms) | Gap before the reverb tail starts | existing fixed-length `predelay: Delay`, made param-driven (see below) |
 | `low_cut` (Hz) | Wet-signal low cut, currently fixed ~250Hz | `wet_locut_coef` |
 | `diffusion` | Scales all 4 input-diffusion allpass gains together (fixed 0.75/0.75/0.625/0.625 today) | `in_diffusion` gains |
-| `mod_depth` | Tank LFO excursion (fixed ±12 samples today) — 0 = static/metallic, higher = lush/chorused | `excursion` |
+| `mod_depth` | Tank LFO excursion (fixed ±12 samples today), max ±48 reference samples, sample-rate scaled — 0 = static/metallic, higher = lush/chorused | `excursion` |
 | `mod_rate` | Tank LFO speed (fixed ~0.9Hz today) | `lfo_inc` |
 | `width` | Stereo width of the wet signal only (new M/S stage, doesn't exist today) | new |
 | `input_high_cut` (Hz) | Pre-tank input low-pass (fixed 10kHz today) — darkens/brightens the whole tail | `in_lp_coef` |
-| `freeze` | Continuous 0–1 "freeze amount": crossfades between normal input feed and an infinite-sustain gated tank | new, built on existing tank feedback path |
-| `size` | Scales the tank's delay-line lengths (currently fixed constants: 4453/4217/3720/3163 etc.) — small plate ↔ huge hall | `tank_d1`, `tank_d2`, `tank_ap`, `mod_ap` lengths |
+| `freeze` | Continuous 0–1 "freeze amount": a macro over the tank loop — gates the input feed while driving effective loop gain toward 1.0 and effective damping toward 0 (see Morph mechanics) | new, built on existing tank feedback path |
+| `size` | Scales the tank's delay-line lengths (currently fixed constants: 4453/4217/3720/3163 etc.) *and* the 7-per-side output tap offsets by the same factor, 0.5x–2.0x of the paper's reference lengths — small plate ↔ huge hall | `tank_d1`, `tank_d2`, `tank_ap`, `mod_ap` lengths; `taps_l`/`taps_r` offsets |
 
-**Morph (1):** 0–1. With 2 active snapshots, linear A→B. With 3 active, 0–0.5 lerps A→B and
-0.5–1 lerps B→C.
+**Morph (1):** 0–1, always interpreted as a fixed 3-segment mapping regardless of the active
+snapshot count: 0–0.5 lerps snapshot 1→2, 0.5–1 lerps 2→3. In 2-snapshot mode, snapshot 3
+mirrors snapshot 2, so morph values above 0.5 simply hold snapshot 2's sound. This keeps the
+Morph host param's meaning independent of the GUI-only snapshot-count state — a morph
+automation lane or shared preset denotes the same interpolation position in either mode, and
+toggling 2↔3 never re-maps existing automation or causes a jump (only whether the 2→3
+segment has distinct content changes).
 
 **Total automatable host params: 36** (2 global + 33 snapshotted + 1 morph).
 
@@ -103,20 +108,36 @@ itself smooth, so no new category of audio-thread risk is introduced by morphing
 existing per-param smoothing plan, just fed a computed target instead of a single automated
 target.
 
-Two params need special handling beyond a plain coefficient smoother, both already required
+Three params need special handling beyond a plain coefficient smoother, each already required
 independent of morphing:
 
 - **Predelay / Size** — both change a *read offset* into a delay buffer, not just a
   coefficient. To support this without allocating on the audio thread, every affected `Delay`
   (`predelay`, `tank_d1`, `tank_d2`, `tank_ap`'s internal delay, `mod_ap`'s internal delay) is
-  pre-allocated at a generous max length up front (e.g. ~2x the paper's reference lengths for
-  the tank, ~250ms for predelay), and read via the existing `tap_frac` fractional-interpolation
-  path at a smoothed, continuously-varying offset — the same technique the original code
-  already uses for the tank's LFO excursion wobble, just applied more broadly and driven by a
-  param instead of an LFO.
-- **Freeze** — implemented as a continuous gate/crossfade on the tank's input feed (rather than
-  a hard on/off switch), so it can be smoothed and morphed exactly like any other continuous
-  param, with no special-cased discontinuity.
+  pre-allocated at a derived max length up front:
+  `size_max (2.0) × sample-rate-scaled reference length + max LFO excursion (±48 reference
+  samples, sample-rate scaled) + 1 sample interpolation guard` for the tank lines, and 250ms
+  for predelay. (The original `Allpass::new` only adds +64 samples of headroom, sized for the
+  old fixed ±12 excursion — not enough once `size` and `mod_depth` are live params; `Delay::tap`
+  debug-asserts on out-of-range offsets and `tap_frac` silently clamps in release, so an
+  under-derived bound would quietly cap the size range below what the knob claims.) All reads
+  go via the existing `tap_frac` fractional-interpolation path at a smoothed, continuously-
+  varying offset — the same technique the original code already uses for the tank's LFO
+  excursion wobble, just applied more broadly and driven by a param instead of an LFO. The
+  7-per-side output tap offsets (`taps_l`/`taps_r`) scale by the same size factor as the delay
+  lines they read from, read via `tap_frac` at smoothed scaled offsets, so the early-reflection
+  pattern keeps tracking the room size and taps always stay inside each line's effective
+  length.
+- **Freeze** — a macro over three tank-loop quantities, driven by the single continuous 0–1
+  freeze amount: the input-feed gain lerps 1→0, effective loop decay lerps from the snapshot's
+  decay value →1.0 (lifting the existing 0.98 decay clamp only inside the freeze path), and
+  effective damping lerps →0, so the fully-frozen tank is genuinely lossless. Gating the input
+  feed alone would not freeze anything — decay (clamped ≤0.98) and the damping low-pass keep
+  draining the tail. Stability invariant: the input-feed gain must reach 0 before loop gain
+  reaches 1.0, so total energy stays bounded at every intermediate freeze value — and, since
+  freeze is itself snapshotted and morphable, at every intermediate morph position between a
+  frozen and an unfrozen snapshot. Because freeze remains one continuous param, it smooths and
+  morphs exactly like any other, with no special-cased discontinuity.
 
 ## GUI (nih_plug_vizia)
 
@@ -143,9 +164,14 @@ same relationship any real DAW has to a hosted plugin's GUI. It depends on the `
 crate (path or git dependency on the local `~/code/vst-host` repo) to:
 
 - Discover/load the freshly-bundled `Reverberb.vst3`.
-- Drive cpal audio in/out.
 - Embed the plugin's native editor as a child view via `vst3-host`'s existing `EmbeddedEditor`
   (egui-widgets feature, macOS).
+
+`vst3-host`'s realtime entry points are output-only (`play`) or live-capture duplex
+(`play_with_input`); its signal-generator abstraction only feeds the offline WAV renderer. So
+test-host owns its own duplex cpal stream and calls the plugin's realtime processor directly,
+with an input-source enum (test-signal generator variants vs. captured live input) selected
+via an atomic flag — rather than relying on `vst3-host`'s playback helpers.
 
 Audio source is switchable at runtime between two modes:
 
@@ -175,3 +201,18 @@ Audio source is switchable at runtime between two modes:
 - A numerical regression oracle against the original demo DSP — explicitly declined; manual
   listening is the check.
 - AU (Audio Unit) packaging — CLAP + VST3 only for now.
+
+## Deferred / Open Questions
+
+### From 2026-07-07 review
+
+- **Size/predelay morphing is a Doppler pitch-glide — accept as character, or engineer away?**
+  Morphing between a small-plate and huge-hall snapshot sweeps the tank read offsets across
+  thousands of samples, and a moving fractional read tap pitch-shifts everything in the line —
+  the sustaining tail audibly dives or rises for the duration of the sweep. The LFO-excursion
+  precedent the spec cites is ±12 samples at ~0.9Hz, two to three orders of magnitude smaller;
+  `tap_frac` is memory-safe at any offset but does not address audio quality. Decide before
+  DSP work locks in the single-tap read architecture: either explicitly accept the Doppler
+  glide as the plugin's morph character (with a slow, documented smoothing time-constant for
+  size/predelay), or specify dual-tap crossfade reads for size changes. (adversarial review,
+  P1)
