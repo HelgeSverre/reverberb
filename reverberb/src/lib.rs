@@ -2,6 +2,8 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 
 pub mod dsp;
+pub mod editor;
+pub mod params;
 pub mod snapshot;
 
 pub struct Reverberb {
