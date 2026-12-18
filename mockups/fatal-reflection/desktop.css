@@ -1,0 +1,195 @@
+.fatal {
+  background: #0c000f;
+  font-family: 'Courier New', monospace;
+}
+#stage {
+  background: #210039 url('storm.png') center / 100% 100%;
+}
+#desktop,
+.snap canvas {
+  image-rendering: pixelated;
+}
+#stage .param {
+  font:
+    bold 1.75cqw/1 'Courier New',
+    monospace;
+  letter-spacing: -0.05em;
+}
+#stage .param .tag {
+  color: #fff78c;
+  background: #070309;
+  text-shadow: none;
+  border: 2px solid #070309;
+  padding: 0.17em 0.34em;
+  border-radius: 0;
+  box-shadow: 0.23cqw 0.23cqw #070309;
+}
+#stage .param:is([data-key='decay'], [data-key='freeze'], [data-key='size'], [data-key='morph']) .tag {
+  background: #fff565;
+  color: #040109;
+  font-weight: 900;
+  box-shadow: 0.25cqw 0.3cqw #09030c;
+}
+#stage .param:is(.drag, :hover, :focus-visible) .tag {
+  color: #101;
+  background: #1fffff;
+}
+#stage[data-labels='focus'] .param:not(.primary, :hover, :focus-visible, .drag)::after {
+  width: 0.66cqw;
+  height: 0.66cqw;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 2px #130219,
+    0 0 0 3px #00f5ee;
+  background: #0ff;
+}
+#stage .param::before {
+  content: '';
+  position: absolute;
+}
+#stage [data-key='freeze']::before {
+  bottom: 80%;
+  height: 10cqw;
+  width: 14cqw;
+}
+#stage [data-key='decay']::before {
+  bottom: 40%;
+  width: 10cqw;
+  height: 8cqw;
+}
+#stage [data-key='size']::before {
+  right: 60%;
+  bottom: 60%;
+  width: 10cqw;
+  height: 11cqw;
+}
+#stage [data-key='predelay']::before {
+  top: 75%;
+  width: 9cqw;
+  height: 5cqw;
+}
+#stage [data-key='mix']::before {
+  width: 13cqw;
+  height: 15cqw;
+}
+#stage [data-key='width']::before,
+#stage [data-key='gain']::before {
+  width: 9cqw;
+  height: 9cqw;
+  bottom: 0;
+}
+#snapshots {
+  bottom: 8.5%;
+  right: 3.8%;
+  gap: 0.1cqw;
+}
+.snap {
+  width: 10.7cqw;
+  aspect-ratio: 1;
+}
+.snap canvas {
+  height: 100%;
+}
+.snap span {
+  position: absolute;
+  bottom: 12%;
+  color: #08050e;
+  font:
+    bold 3.5cqw/1 'Courier New',
+    monospace;
+  text-shadow: none;
+}
+.snap[data-index='0'] {
+  transform: rotate(-13deg);
+}
+.snap[data-index='1'] {
+  transform: rotate(3deg);
+}
+.snap[data-index='2'] {
+  transform: rotate(10deg);
+}
+.snap::before {
+  content: none;
+}
+.snap:hover {
+  filter: brightness(1.26);
+}
+.snap[aria-pressed='true'] {
+  outline: 0.23cqw dashed #04eeff;
+  outline-offset: -0.14cqw;
+  background: #12002578;
+  z-index: 1;
+}
+#reboot {
+  position: absolute;
+  width: 3.2cqw;
+  aspect-ratio: 1;
+  z-index: 4;
+  color: black;
+  font: 900 3.2cqw/0.7 monospace;
+  background: #ccc;
+  border: 0.28cqw outset #ddd;
+  display: grid;
+  place-items: center;
+}
+#reboot:active {
+  border-style: inset;
+}
+#bar {
+  background: #c3c3c3;
+  border-top: 3px outset white;
+  color: #111;
+  font-weight: bold;
+  font-size: 13px;
+}
+#bar button,
+#bar select {
+  border: 2px outset white;
+  background: #ccc;
+  color: #06050a;
+  border-radius: 0;
+  padding: 4px 8px;
+}
+#bar button:is(:hover, :focus-visible),
+#bar select:hover {
+  color: black;
+  background: white;
+}
+#bar button:active,
+#bar button[aria-pressed='true'] {
+  border-style: inset;
+  background: #1312a0;
+  color: white;
+}
+#bar #notice {
+  font:
+    12px 'Courier New',
+    monospace;
+}
+.fatal dialog {
+  border: 3px outset #eee;
+  border-radius: 0;
+  background: #bbb;
+  color: #050505;
+}
+.fatal dialog header {
+  background: navy;
+  color: white;
+  padding: 5px 9px;
+}
+.fatal dialog :is(p, small) {
+  color: black;
+}
+.fatal dialog button {
+  color: black;
+  border: 2px outset white;
+  padding: 5px 10px;
+  border-radius: 0;
+  background: #ccc;
+}
+.fatal dialog input {
+  color: black;
+  background: white;
+  border: 2px inset white;
+  border-radius: 0;
+}

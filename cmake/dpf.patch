@@ -1,0 +1,44 @@
+diff --git a/distrho/src/DistrhoPluginCLAP.cpp b/distrho/src/DistrhoPluginCLAP.cpp
+index 59390921..3a888d74 100644
+--- a/distrho/src/DistrhoPluginCLAP.cpp
++++ b/distrho/src/DistrhoPluginCLAP.cpp
+@@ -1562,7 +1562,6 @@ public:
+         ClapUI* const ui = fUI.get();
+        #endif
+         String key, value;
+-        bool empty = true;
+         bool hasValue = false;
+         bool fillingKey = true; // if filling key or value
+         char queryingType = 'i'; // can be 'n', 's' or 'p' (none, states, parameters)
+@@ -1576,14 +1575,16 @@ public:
+             DISTRHO_SAFE_ASSERT_INT_RETURN(read >= 0, read, false);
+
+             if (read == 0)
+-                return !empty;
++                return false; // missing stream terminator
+
+-            empty = false;
+             for (int32_t i = 0; i < read; ++i)
+             {
+                 // found terminator, stop here
+                 if (buffer[i] == '\xfe')
+                 {
++                    // A valid parameter stream has passed __dpf_parameters_end__.
++                    if (fPlugin.getParameterCount() != 0 && queryingType != 'x')
++                        return false;
+                     terminated = 1;
+                     break;
+                 }
+diff --git a/distrho/src/DistrhoPluginInternal.hpp b/distrho/src/DistrhoPluginInternal.hpp
+index d0bef80a..10fe3781 100644
+--- a/distrho/src/DistrhoPluginInternal.hpp
++++ b/distrho/src/DistrhoPluginInternal.hpp
+@@ -1048,7 +1048,7 @@ public:
+     {
+         DISTRHO_SAFE_ASSERT_RETURN(fData != nullptr, false);
+         DISTRHO_SAFE_ASSERT_RETURN(fPlugin != nullptr, false);
+-        DISTRHO_SAFE_ASSERT(bufferSize >= 2);
++        DISTRHO_SAFE_ASSERT(bufferSize > 0);
+
+         if (fData->bufferSize == bufferSize)
+             return false;

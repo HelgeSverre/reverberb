@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Reverberb — Black Bloom</title>
+    <link rel="stylesheet" href="instrument.css" />
+    <link rel="stylesheet" href="bloom.css" />
+  </head>
+  <body class="bloom">
+    <main id="instrument">
+      <div id="stage">
+        <canvas id="field" aria-hidden="true"></canvas>
+        <h1>Reverberb</h1>
+        <svg id="comb" viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M20 8 88 76" stroke-width="4" />
+          <path
+            d="M24 12 Q9 27 3 43 M36 24 Q22 38 15 56 M48 36 Q33 52 27 68 M60 48 Q43 64 39 80 M72 60 Q56 76 51 92 M84 72 Q69 85 64 99"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+    </main>
+    <script src="instrument.js"></script>
+    <script src="particles.js"></script>
+    <script src="bloom.js"></script>
+  </body>
+</html>

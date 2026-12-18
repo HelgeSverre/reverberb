@@ -1,0 +1,28 @@
+#pragma once
+
+#define DISTRHO_PLUGIN_BRAND "Helge Sverre"
+#define DISTRHO_PLUGIN_NAME "Reverberb"
+#define DISTRHO_PLUGIN_URI "https://helgesver.re/plugins/reverberb"
+#define DISTRHO_PLUGIN_CLAP_ID "no.helgesverre.reverberb.dpf"
+#define DISTRHO_PLUGIN_CLAP_FEATURES "audio-effect", "reverb", "stereo"
+#define DISTRHO_PLUGIN_BRAND_ID Hlgs
+#define DISTRHO_PLUGIN_UNIQUE_ID Rvrb
+#define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Reverb|Stereo"
+
+#define DISTRHO_PLUGIN_HAS_UI 1
+#define DISTRHO_PLUGIN_IS_RT_SAFE 1
+#ifdef REVERBERB_PREVIEW
+#define DISTRHO_PLUGIN_NUM_INPUTS 0
+#define DISTRHO_UI_DEFAULT_HEIGHT 582
+#else
+#define DISTRHO_PLUGIN_NUM_INPUTS 2
+#define DISTRHO_UI_DEFAULT_HEIGHT 540
+#endif
+#define DISTRHO_PLUGIN_NUM_OUTPUTS 2
+#define DISTRHO_PLUGIN_WANT_STATE 1
+#define DISTRHO_PLUGIN_WANT_FULL_STATE 1
+
+#define DISTRHO_UI_DEFAULT_WIDTH 896
+#define DISTRHO_UI_FILE_BROWSER 0
+#define DISTRHO_UI_USER_RESIZABLE 1
+#define DISTRHO_UI_USE_NANOVG 1

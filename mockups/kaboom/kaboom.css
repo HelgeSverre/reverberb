@@ -1,0 +1,230 @@
+.kaboom {
+  --paper: #fff8ea;
+  --ink: #121111;
+  --cyan: #02f3fc;
+  --red: #ff1914;
+  --yellow: #ffe700;
+}
+
+.kaboom #stage {
+  background: var(--paper);
+}
+#comic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kaboom #stage .param {
+  --tilt: -8deg;
+  font:
+    italic 900 1.95cqw/1.18 'Arial Black',
+    'DejaVu Sans',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  text-shadow: none;
+  color: var(--ink);
+  -webkit-text-stroke: 0.015em;
+}
+.kaboom #stage .param b {
+  margin-left: 0.13em;
+}
+.kaboom #stage .tag {
+  position: relative;
+  transform: rotate(var(--tilt)) scaleX(0.74);
+  background: var(--paper);
+  padding: 0.12em 0.29em;
+  border-radius: 0;
+  box-shadow: 0.03em 0.05em 0 0.08em var(--ink);
+}
+.kaboom #stage .tag::after {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  height: 0.4em;
+  top: 92%;
+  background: var(--red);
+  clip-path: polygon(0 100%, 35% 10%, 95% 18%, 90% 0, 100% 25%, 86% 100%, 90% 52%, 42% 81%, 52% 49%);
+}
+.kaboom #stage [data-key='size'] .tag {
+  color: white;
+  background: var(--ink);
+  font-size: 1.24em;
+  box-shadow:
+    0 0 0 0.1em white,
+    0 0.06em 0 0.15em var(--ink);
+}
+.kaboom #stage [data-key='size'] .tag::after {
+  background: var(--ink);
+  width: 1.44em;
+  height: 1.61em;
+  left: -1.05em;
+  top: 38%;
+  clip-path: polygon(0 100%, 100% 0, 100% 42%);
+}
+.kaboom #stage .handle {
+  position: absolute;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  cursor: grab;
+}
+.kaboom #stage .handle:not([data-edge]) {
+  width: 7cqw;
+  height: 7cqw;
+}
+.kaboom #stage [data-edge='left'],
+.kaboom #stage [data-edge='right'] {
+  cursor: ew-resize;
+}
+.kaboom #stage [data-edge='top'],
+.kaboom #stage [data-edge='bottom'] {
+  cursor: ns-resize;
+}
+.kaboom #stage [data-edge]:hover {
+  outline: 0.2cqw solid white;
+}
+.kaboom #stage .drag .handle {
+  cursor: grabbing;
+}
+/* Keep the instrument playable even when the cut has removed all the waves or bolts. */
+.kaboom #stage [data-key='lowCut']::before,
+.kaboom #stage [data-key='highCut']::before {
+  content: '';
+  position: absolute;
+  width: 15cqw;
+  height: 21cqw;
+  border-radius: 50%;
+}
+.kaboom #stage [data-key='highCut']::before {
+  width: 17cqw;
+  height: 10cqw;
+  transform: skewX(-30deg);
+}
+.kaboom #stage [data-key='predelay'] .tag,
+.kaboom #stage [data-key='freeze'] .tag {
+  background: var(--cyan);
+}
+.kaboom #stage :is([data-key='predelay'], [data-key='freeze']) .tag::after {
+  display: none;
+}
+.kaboom #stage [data-key='decay'] {
+  --tilt: -17deg;
+}
+.kaboom #stage [data-key='diffusion'] {
+  --tilt: -14deg;
+}
+.kaboom #stage [data-key='predelay'] .tag {
+  transform: rotate(-10deg) scaleX(0.64);
+}
+.kaboom #stage [data-key='freeze'] .tag {
+  transform: rotate(-12deg) scaleX(0.68);
+}
+.kaboom #stage .param:not(.primary) .tag {
+  font-size: 0.88em;
+}
+.kaboom #stage [data-key='morph'] {
+  --tilt: -4deg;
+  font-size: 2.29cqw;
+}
+.kaboom #stage [data-key='morph'] .tag {
+  padding: 0.16em 0.87em 0.36em;
+  background: #ffeaca;
+  clip-path: polygon(
+    1% 0,
+    32% 6%,
+    75% 1%,
+    99% 1%,
+    97% 17%,
+    99% 24%,
+    98% 51%,
+    100% 60%,
+    98% 70%,
+    99% 79%,
+    96% 99%,
+    71% 95%,
+    52% 100%,
+    43% 96%,
+    1% 100%,
+    3% 79%,
+    0 72%,
+    3% 54%,
+    1% 40%,
+    4% 21%
+  );
+}
+.kaboom #stage [data-key='morph'] .tag::after {
+  left: 13%;
+  right: 13%;
+  top: 72%;
+}
+.kaboom #stage .param:is(:hover, :focus-visible, .drag) .tag {
+  color: var(--ink);
+  background: white;
+  box-shadow:
+    0 0 0 0.1em var(--ink),
+    0.18em 0.2em 0 0.14em var(--cyan);
+}
+.kaboom #stage[data-labels='focus'] .param:not(.primary, :hover, :focus-visible, .drag):after {
+  background: var(--cyan);
+  width: 0.86cqw;
+  height: 0.86cqw;
+  border-radius: 0;
+  transform: rotate(10deg);
+  box-shadow:
+    0 0 0 0.18cqw var(--ink),
+    0 0 0 0.3cqw white;
+}
+.kaboom #snapshots {
+  gap: 0;
+  right: 1%;
+  bottom: 7.4%;
+}
+.kaboom .snap {
+  width: 15.6cqw;
+  filter: drop-shadow(0.25cqw 0.45cqw 0 var(--ink));
+  transition: translate 0.1s;
+}
+.kaboom .snap:nth-child(2) {
+  margin-inline: -0.8cqw;
+}
+.kaboom .snap:is(:hover, :focus-visible, [aria-pressed='true']) {
+  translate: 0 -0.87cqw;
+  z-index: 1;
+}
+.kaboom .snap canvas {
+  clip-path: polygon(13% 8%, 100% 0%, 89% 90%, 0 100%);
+}
+.kaboom .snap span {
+  position: absolute;
+  top: 0.33cqw;
+  left: 1.6cqw;
+  background: var(--paper);
+  transform: rotate(-8deg);
+  padding: 0.02em 0.38em;
+  font:
+    italic 1000 2.8cqw/1.05 'Arial Black',
+    'DejaVu Sans',
+    sans-serif;
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: 0.07em 0.1em 0 var(--ink);
+}
+.kaboom .snap::before {
+  z-index: 1;
+  inset: -0.05cqw 0.75cqw 0.04cqw;
+  background-size:
+    2.2cqw 0.7cqw,
+    2.2cqw 0.7cqw,
+    2.2cqw 0.7cqw,
+    2.2cqw 0.7cqw,
+    0.7cqw 2.2cqw,
+    0.7cqw 2.2cqw,
+    0.7cqw 2.2cqw,
+    0.7cqw 2.2cqw;
+  filter: drop-shadow(0.18cqw 0 var(--ink)) drop-shadow(-0.18cqw 0 var(--ink))
+    drop-shadow(0 0.18cqw var(--ink)) drop-shadow(0 -0.18cqw var(--ink));
+}
